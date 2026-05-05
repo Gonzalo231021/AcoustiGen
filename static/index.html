@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AcoustiGen — Generador de carcasas acústicas 3D</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">AG</div>
+    <div>
+      <div class="logo-name">AcoustiGen</div>
+      <div class="logo-tagline">Una foto · Un algoritmo · Una carcasa impresa en 3D</div>
+    </div>
+  </div>
+  <span class="badge">U-TAD INNOVA 2026</span>
+</header>
+
+<div class="app-layout">
+
+  <!-- ── Config Panel ── -->
+  <aside class="config-panel">
+
+    <!-- 1. Photo identify -->
+    <div>
+      <div class="section-label">1 · Foto del producto</div>
+      <label class="photo-drop" id="photo-drop" for="photo-input">
+        <input type="file" id="photo-input" accept="image/*" style="display:none" />
+        <div class="photo-drop-inner" id="photo-drop-inner">
+          <span class="photo-icon">📷</span>
+          <span class="photo-hint">Arrastra una foto o haz clic para subir</span>
+          <span class="photo-sub">El producto se identificará automáticamente</span>
+        </div>
+      </label>
+      <div class="identify-result" id="identify-result" style="display:none;"></div>
+    </div>
+
+    <!-- 2. Device -->
+    <div>
+      <div class="section-label">2 · Tipo de dispositivo</div>
+      <div class="device-grid" id="device-grid">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Profile description -->
+    <div class="profile-info" id="profile-info">
+      Selecciona el tipo de dispositivo para ver su perfil acústico.
+    </div>
+
+    <!-- 3. Dimensions -->
+    <div>
+      <div class="section-label">3 · Dimensiones del objeto</div>
+      <div class="dims-row">
+        <div class="input-group">
+          <label>Anchura</label>
+          <input type="number" id="obj-w" value="200" min="20" max="1500" />
+          <span class="unit">mm</span>
+        </div>
+        <div class="input-group">
+          <label>Alto</label>
+          <input type="number" id="obj-h" value="300" min="20" max="1500" />
+          <span class="unit">mm</span>
+        </div>
+        <div class="input-group">
+          <label>Fondo</label>
+          <input type="number" id="obj-d" value="150" min="20" max="1500" />
+          <span class="unit">mm</span>
+        </div>
+      </div>
+
+      <!-- SVG diagram -->
+      <div class="dims-diagram" style="margin-top:10px;">
+        <svg width="180" height="110" viewBox="0 0 180 110">
+          <!-- Front face -->
+          <rect x="30" y="30" width="80" height="60" fill="none" stroke="#e63946" stroke-width="1.5" rx="2"/>
+          <!-- Depth lines -->
+          <line x1="30" y1="30" x2="60" y2="10" stroke="#e63946" stroke-width="1" stroke-dasharray="3,2" opacity="0.6"/>
+          <line x1="110" y1="30" x2="140" y2="10" stroke="#e63946" stroke-width="1" stroke-dasharray="3,2" opacity="0.6"/>
+          <line x1="110" y1="90" x2="140" y2="70" stroke="#e63946" stroke-width="1" stroke-dasharray="3,2" opacity="0.6"/>
+          <!-- Top face -->
+          <polygon points="30,30 60,10 140,10 110,30" fill="none" stroke="#e63946" stroke-width="1" opacity="0.6"/>
+          <!-- Right face -->
+          <polygon points="110,30 140,10 140,70 110,90" fill="none" stroke="#e63946" stroke-width="1" opacity="0.6"/>
+          <!-- Width arrow -->
+          <line x1="30" y1="100" x2="110" y2="100" stroke="#8b949e" stroke-width="1"/>
+          <text x="70" y="108" fill="#8b949e" font-size="9" text-anchor="middle" font-family="monospace">W</text>
+          <!-- Height arrow -->
+          <line x1="15" y1="30" x2="15" y2="90" stroke="#8b949e" stroke-width="1"/>
+          <text x="8" y="63" fill="#8b949e" font-size="9" text-anchor="middle" font-family="monospace">H</text>
+          <!-- Depth arrow -->
+          <line x1="118" y1="22" x2="148" y2="2" stroke="#8b949e" stroke-width="1"/>
+          <text x="155" y="10" fill="#8b949e" font-size="9" text-anchor="middle" font-family="monospace">D</text>
+          <!-- Open front indicator -->
+          <text x="65" y="60" fill="#e63946" font-size="8" text-anchor="middle" opacity="0.5">ABIERTO</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 4. Options -->
+    <div>
+      <div class="section-label">4 · Opciones de carcasa</div>
+      <div class="options-grid">
+        <div class="option-group">
+          <label>Grosor de pared base</label>
+          <input type="number" id="wall-t" value="4" min="2" max="15" step="0.5" />
+        </div>
+        <div class="option-group">
+          <label>Margen interior</label>
+          <input type="number" id="margin" value="12" min="5" max="80" />
+        </div>
+      </div>
+      <div class="toggle-row" style="margin-top: 10px;">
+        <button class="toggle-btn" id="btn-front"  onclick="toggleOption('front')">+ Frontal</button>
+        <button class="toggle-btn" id="btn-bottom" onclick="toggleOption('bottom')">+ Base</button>
+        <button class="toggle-btn active" id="btn-left"  onclick="toggleOption('left')">✓ Lateral izq.</button>
+        <button class="toggle-btn active" id="btn-right" onclick="toggleOption('right')">✓ Lateral der.</button>
+        <button class="toggle-btn active" id="btn-top"   onclick="toggleOption('top')">✓ Tapa</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px;">
+        Desactiva los lados donde haya botones, dispensadores o accesorios accesibles.
+      </div>
+      <div class="double-wall-row" style="margin-top: 12px;">
+        <button class="toggle-btn double-wall-btn" id="btn-double-wall" onclick="toggleDoubleWall()">
+          ◫ Doble pared (cámara de aire)
+        </button>
+        <div id="double-wall-note" style="display:none;font-size:10px;color:var(--green);margin-top:5px;">
+          +8–15 dB adicionales · Se recomienda grosor ≥ 6 mm
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Audio (optional) -->
+    <div>
+      <div class="section-label">5 · Análisis de ruido (opcional)</div>
+      <div class="audio-section">
+        <button class="btn-audio" id="btn-record" onclick="toggleRecording()">
+          🎤 <span id="record-label">Grabar 3s de ruido</span>
+        </button>
+        <span class="audio-status" id="audio-status"></span>
+      </div>
+    </div>
+
+    <!-- Generate -->
+    <button class="btn-generate" id="btn-generate" onclick="generate()">
+      <div class="spinner"></div>
+      <span class="btn-text">Generar carcasa</span>
+    </button>
+
+  </aside>
+
+  <!-- ── Results Panel ── -->
+  <div class="results-panel">
+
+    <div id="viewer-container">
+      <canvas id="viewer-canvas"></canvas>
+
+      <div class="viewer-placeholder" id="viewer-placeholder">
+        <span class="ph-icon">📦</span>
+        <p>Genera una carcasa para ver el modelo 3D</p>
+      </div>
+
+      <div class="viewer-loading" id="viewer-loading">
+        <div class="loading-text">
+          <div class="loading-spinner"></div>
+          Generando geometría…
+        </div>
+      </div>
+
+      <div class="viewer-hint" id="viewer-hint" style="display:none;">
+        Arrastra para rotar · Rueda para zoom
+      </div>
+
+      <button class="btn-heatmap" id="btn-heatmap" onclick="toggleHeatmap()" style="display:none;">
+        🌡 Mapa térmico
+      </button>
+
+      <div class="heatmap-legend" id="heatmap-legend">
+        <div class="legend-label-top">Alto</div>
+        <div class="legend-bar"></div>
+        <div class="legend-label-bot">Bajo</div>
+      </div>
+    </div>
+
+    <!-- Stats bar -->
+    <div class="stats-bar" id="stats-bar">
+      <div class="stat-item">
+        <span class="stat-label">Exterior (mm)</span>
+        <span class="stat-value" id="stat-dims">—</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-label">Filamento</span>
+        <span class="stat-value green" id="stat-fil">—</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-label">Reducción estimada</span>
+        <span class="stat-value red" id="stat-db">—</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-label">Frecuencias atenuadas</span>
+        <div class="freq-pills" id="stat-freqs"></div>
+      </div>
+      <a class="btn-download" id="btn-download" href="#" download>
+        ⬇ Descargar STL
+      </a>
+    </div>
+
+  </div>
+</div>
+
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

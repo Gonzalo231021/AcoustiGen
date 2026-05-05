@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+numpy
+trimesh
+manifold3d
+scipy
+python-multipart
+google-genai
+duckduckgo-search
+python-dotenv

@@ -1,0 +1,7 @@
+.env
+__pycache__/
+*.pyc
+outputs/*.stl
+*.pptx
+*.pdf
+.DS_Store
